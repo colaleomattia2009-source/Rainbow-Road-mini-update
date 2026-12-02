@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rainbow Road 3D - Ultimate Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #030308; 
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            touch-action: none; 
+            user-select: none;
+            color: #fff;
+        }
+        
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .panel {
+            background: rgba(10, 10, 26, 0.92);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            text-align: center;
+            pointer-events: auto;
+            color: white;
+            max-width: 95%;
+            width: 520px;
+            transition: all 0.3s ease;
+        }
+
+        .gradient-title {
+            background: linear-gradient(135deg, #ff007f, #ff7f00, #ffff00, #00ffaa, #00bfff, #9400d3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 0, 127, 0.3);
+        }
+
+        .menu-item {
+            padding: 0.9rem 1.5rem;
+            margin: 0.5rem 0;
+            border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.25), rgba(255, 140, 0, 0.35));
+            border-color: #ffd700;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+            transform: scale(1.02);
+            color: #fff;
+        }
+
+        .menu-item.active .badge-indicator {
+            background: #ffd700;
+            color: #000;
+        }
+
+        .badge-indicator {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 0.5rem;
+            background: rgba(255,255,255,0.15);
+            color: #aaa;
+            transition: all 0.2s;
+        }
+
+        .sub-panel {
+            background: rgba(15, 15, 35, 0.95);
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 1rem;
+            margin-top: 0.75rem;
+            text-align: left;
+        }
+
+        input[type=range] {
+            accent-color: #ffd700;
+        }
+
+        #tutorial-banner {
+            position: absolute;
+            top: 22%;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            z-index: 20;
+            background: rgba(5, 5, 20, 0.92);
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 40px #ffd700;
+            border-radius: 1.2rem;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            color: #fff;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 90%;
+            width: 550px;
+        }
+
+        #tutorial-banner.visible {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        #score-display {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 900;
+            z-index: 5;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+            display: none;
+            letter-spacing: 1.5px;
+            background: rgba(5, 5, 15, 0.8);
+            padding: 8px 24px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .key-badge {
+            background: #222;
+            border: 1px solid #666;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #ffd700;
+        }
+        
+        /* Utility to ensure blur on pause if needed, though pause menu covers most */
+        .blur-bg {
+            filter: blur(8px);
+            transition: filter 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Game Canvas -->
+    <div id="game-container"></div>
+
+    <!-- Top HUD Score Display -->
+    <div id="score-display">
+        <i class="fa-solid fa-flag-checkered mr-2 text-yellow-400"></i>
+        <span id="score-text">0% - 0m</span>
+        <span id="mode-badge" class="ml-3 text-xs bg-purple-600 px-2 py-1 rounded text-white hidden">AUTOPILOT</span>
+    </div>
+
+    <!-- Tutorial Bullet-Time Banner -->
+    <div id="tutorial-banner">
+        <div class="text-yellow-400 font-black text-xl mb-1 uppercase tracking-widest flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bolt text-2xl animate-pulse"></i>
+            <span id="tut-title">TUTORIAL IN PROGRESS</span>
+        </div>
+        <p id="tut-desc" class="text-base text-gray-200 font-semibold mb-3">
+            Dodge the holes and keep your balance!
+        </p>
+        <div class="text-xs text-yellow-300/80 italic font-mono">
+            [Press SPACE to continue or wait]
+        </div>
+    </div>
+
+    <!-- Interactive UI Layer -->
+    <div id="ui-layer">
+        
+        <!-- MAIN MENU PANEL -->
+        <div id="main-menu" class="panel">
+            <h1 class="text-4xl font-black mb-1 gradient-title tracking-wider">RAINBOW ROAD</h1>
+            <p class="text-xs text-yellow-400 font-semibold uppercase tracking-widest mb-6">
+                <i class="fa-solid fa-gamepad"></i> Use W / S to navigate, SPACE to confirm
+            </p>
+
+            <div class="menu-list">
+                <div class="menu-item active" data-action="play" onclick="selectMenuItem(0)" onmouseenter="hoverMenuItem(0)">
+                    <span><i class="fa-solid fa-play mr-3 text-emerald-400"></i>PLAY</span>
+                    <span class="badge-indicator">START</span>
+                </div>
+
+                <div class="menu-item" data-action="options" onclick="selectMenuItem(1)" onmouseenter="hoverMenuItem(1)">
+                    <span><i class="fa-solid fa-sliders mr-3 text-yellow-400"></i>OPTIONS</span>
+                    <span class="badge-indicator">CONFIGURE</span>
+                </div>
+
+                <div class="menu-item" data-action="tutorial" onclick="selectMenuItem(2)" onmouseenter="hoverMenuItem(2)">
+                    <span><i class="fa-solid fa-robot mr-3 text-purple-400"></i>TUTORIAL</span>
+                    <span class="badge-indicator">AUTOPILOT</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- OPTIONS MENU PANEL -->
+        <div id="options-menu" class="panel hidden">
+            <h2 class="text-2xl font-black mb-2 text-yellow-400 uppercase tracking-wide">
+                <i class="fa-solid fa-gear mr-2"></i>GAME OPTIONS
+            </h2>
+
+            <div class="space-y-3 text-left max-h-[70vh] overflow-y-auto pr-1">
+                
+                <div class="sub-panel">
+                    <div class="text-sm font-bold text-yellow-300 uppercase mb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-keyboard mr-2"></i>Edit Controls</span>
+                        <span class="text-[10px] text-gray-400">Click or press Space to change</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <button onclick="startRebind('left'); playSFX('click')" onmouseenter="playSFX('hover')" id="btn-bind-left" class="p-2 bg-black/50 border border-gray-700 hover:border-yellow-400 rounded flex justify-between items-center">
+                            <span>Move Left:</span>
+                            <span id="lbl-bind-left" class="key-badge">A / ←</span>
+                        </button>
+                        <button onclick="startRebind('right'); playSFX('click')" onmouseenter="playSFX('hover')" id="btn-bind-right" class="p-2 bg-black/50 border border-gray-700 hover:border-yellow-400 rounded flex justify-between items-center">
+                            <span>Move Right:</span>
+                            <span id="lbl-bind-right" class="key-badge">D / →</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sub-panel">
+                    <div class="text-sm font-bold text-purple-300 uppercase mb-3 flex items-center">
+                        <i class="fa-solid fa-music mr-2"></i>Audio Settings
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">Procedural Music Style:</label>
+                        <div class="grid grid-cols-5 gap-1 text-[11px] font-bold">
+                            <button onclick="setAudioStyle('phunk')" onmouseenter="playSFX('hover')" class="audio-style-btn p-1.5 rounded bg-purple-950/80 border border-purple-500/50 text-purple-200 hover:bg-purple-800 text-center" data-style="phunk">Phunk</button>
+                            <button onclick="setAudioStyle('relax')" onmouseenter="playSFX('hover')" class="audio-style-btn p-1.5 rounded bg-gray-900 border border-gray-700 text-gray-300 hover:bg-gray-800 text-center" data-style="relax">Relax</button>
+                            <button onclick="setAudioStyle('metal')" onmouseenter="playSFX('hover')" class="audio-style-btn p-1.5 rounded bg-red-950/80 border border-red-700 text-red-200 hover:bg-red-900 text-center" data-style="metal">Metal</button>
+                            <button onclick="setAudioStyle('funk')" onmouseenter="playSFX('hover')" class="audio-style-btn p-1.5 rounded bg-amber-950/80 border border-amber-600 text-amber-200 hover:bg-amber-800 text-center" data-style="funk">Funk</button>
+                            <button onclick="setAudioStyle('classic')" onmouseenter="playSFX('hover')" class="audio-style-btn p-1.5 rounded bg-blue-950/80 border border-blue-600 text-blue-200 hover:bg-blue-800 text-center" data-style="classic">Classic</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-3 bg-black/40 p-2 rounded border border-white/5">
+                        <span class="text-xs font-semibold text-gray-200">Music Status:</span>
+                        <button onclick="toggleMute()" onmouseenter="playSFX('hover')" id="mute-btn" class="px-3 py-1 bg-emerald-600 text-white font-bold text-xs rounded hover:bg-emerald-500 transition">
+                            <i class="fa-solid fa-volume-high mr-1"></i> ENABLED
+                        </button>
+                    </div>
+
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <div class="flex justify-between mb-1 text-gray-300 font-medium">
+                                <span>Music Volume:</span>
+                                <span id="val-music-vol">70%</span>
+                            </div>
+                            <input type="range" id="slider-music-vol" min="0" max="100" value="70" oninput="updateVolume('music', this.value)" onmouseenter="playSFX('hover')" class="w-full h-1.5 rounded bg-gray-700">
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1 text-gray-300 font-medium">
+                                <span>Effects Volume (SFX):</span>
+                                <span id="val-sfx-vol">80%</span>
+                            </div>
+                            <input type="range" id="slider-sfx-vol" min="0" max="100" value="80" oninput="updateVolume('sfx', this.value)" onmouseenter="playSFX('hover')" class="w-full h-1.5 rounded bg-gray-700">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <button onclick="showMainMenu(); playSFX('click')" onmouseenter="playSFX('hover')" class="mt-4 w-full py-2.5 rounded-xl bg-gray-800 hover:bg-gray-700 font-bold text-sm text-yellow-400 border border-gray-600">
+                <i class="fa-solid fa-arrow-left mr-2"></i>BACK TO MENU
+            </button>
+        </div>
+
+        <!-- PAUSE MENU PANEL -->
+        <div id="pause-menu" class="panel hidden">
+            <h2 class="text-3xl font-black mb-6 text-yellow-400 uppercase tracking-wide">
+                <i class="fa-solid fa-pause mr-2"></i>PAUSED
+            </h2>
+            <div class="menu-list">
+                <div class="menu-item active" onclick="executePauseAction(0)" onmouseenter="hoverPauseItem(0)">
+                    <span><i class="fa-solid fa-play mr-3 text-emerald-400"></i>RESUME</span>
+                    <span class="badge-indicator">ESC</span>
+                </div>
+                <div class="menu-item" onclick="executePauseAction(1)" onmouseenter="hoverPauseItem(1)">
+                    <span><i class="fa-solid fa-rotate-right mr-3 text-orange-400"></i>RESET RUN</span>
+                </div>
+                <div class="menu-item" onclick="executePauseAction(2)" onmouseenter="hoverPauseItem(2)">
+                    <span><i class="fa-solid fa-house mr-3 text-blue-400"></i>MAIN MENU</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONFIRM RESET PANEL -->
+        <div id="confirm-reset-panel" class="panel hidden">
+            <h2 class="text-2xl font-black mb-4 text-red-500 uppercase tracking-wide">
+                <i class="fa-solid fa-triangle-exclamation mr-2"></i>ARE YOU SURE?
+            </h2>
+            <p class="text-gray-300 mb-6">All current progress will be lost.</p>
+            <div class="flex gap-3">
+                <button onclick="executeReset()" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-base transition">
+                    YES, RESET
+                </button>
+                <button onclick="cancelReset()" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-white font-bold text-base border border-gray-600">
+                    NO, CANCEL
+                </button>
+            </div>
+        </div>
+
+        <!-- GAME OVER PANEL -->
+        <div id="game-over-panel" class="panel hidden">
+            <h1 class="text-4xl font-black text-red-500 mb-2 tracking-wide"><i class="fa-solid fa-triangle-exclamation mr-2"></i>WIPEOUT!</h1>
+            <p class="text-gray-200 text-lg font-bold mb-4" id="final-score">Distance: 0m</p>
+
+            <div class="flex gap-3">
+                <button onclick="resetGame(); playSFX('click')" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-yellow-500 to-amber-600 text-black font-extrabold text-base hover:scale-105 transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> RETRY
+                </button>
+                <button onclick="showMainMenu(); playSFX('click')" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-white font-bold text-base border border-gray-600">
+                    MENU
+                </button>
+            </div>
+        </div>
+
+        <!-- VICTORY PANEL -->
+        <div id="win-panel" class="panel hidden">
+            <h1 class="text-4xl font-black text-emerald-400 mb-2 tracking-wide"><i class="fa-solid fa-trophy mr-2"></i>VICTORY!</h1>
+            <p class="text-gray-200 text-lg mb-4">You conquered the Rainbow Road!</p>
+
+            <div class="flex gap-3">
+                <button onclick="resetGame(); playSFX('click')" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-black font-extrabold text-base hover:scale-105 transition">
+                    PLAY AGAIN
+                </button>
+                <button onclick="showMainMenu(); playSFX('click')" onmouseenter="playSFX('hover')" class="flex-1 py-3 rounded-xl bg-gray-800 hover:bg-gray-700 text-white font-bold text-base border border-gray-600">
+                    MENU
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Three.js Engine Variables
+        let scene, camera, renderer;
+        let playerGroup, playerMesh;
+        let tunnelGroup;
+        let archesGroup;
+        let menuBackgroundGroup; // New custom background group for menus
+        let tileTexture;
+        let starfieldPoints;
+
+        // Track Parameters
+        const TUNNEL_RADIUS = 14;
+        const SEGMENTS = 16; 
+        const RING_SPACING = 4;
+        let TUNNEL_LENGTH = 1200;
+        let NUM_RINGS = Math.floor(TUNNEL_LENGTH / RING_SPACING);
+        const BALL_RADIUS = 0.8;
+        const START_EXTRA_RINGS = 8;
+        let finishStar;
+
+        const APOTHEM = TUNNEL_RADIUS * Math.cos(Math.PI / SEGMENTS);
+        const BALL_Y_OFFSET = -(APOTHEM - BALL_RADIUS);
+
+        // Control parameters
+        const BASE_SPEED = 0.85;
+        const ROTATION_SPEED = 0.045;
+        let rotVelocity = 0; 
+        
+        // Game State
+        let isPlaying = false;
+        let isPaused = false; // New pause state
+        let isFalling = false;
+        let isTutorial = false;
+        let tutorialStep = 0;
+        let isTimeStopped = false;
+        let currentSpeed = BASE_SPEED;
+        let holeGrid = []; 
+        let gameTime = 0;
+
+        // Custom Keybindings State
+        let customKeys = {
+            left: ['ArrowLeft', 'KeyA'],
+            right: ['ArrowRight', 'KeyD']
+        };
+        let rebindingTarget = null; 
+
+        const keysPressed = { left: false, right: false };
+
+        // UI Menu Navigation State
+        let activeMenuIndex = 0; 
+        const menuActions = ['play', 'options', 'tutorial'];
+        
+        let activePauseIndex = 0; // New pause menu navigation state
+
+        // Audio System State
+        let audioCtx = null;
+        let isMuted = false;
+        let musicVolume = 0.7;
+        let sfxVolume = 0.8;
+        let activeAudioStyle = 'phunk';
+        let audioTimer = null;
+        let audioNoteStep = 0;
+
+        // Basi armoniche estese per una variazione REALE della musica
+        const SOUND_PRESETS = {
+            phunk: {
+                bpm: 125,
+                scale: [65.41, 77.78, 87.31, 98.00, 116.54, 130.81, 155.56, 174.61],
+                chords: [[65.41, 98.00, 116.54], [58.27, 87.31, 103.83], [51.91, 77.78, 92.50], [65.41, 98.00, 116.54]],
+                type: 'sawtooth',
+                filterFreq: 1200
+            },
+            relax: {
+                bpm: 75, // Molto più lento
+                scale: [130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66],
+                chords: [[130.81, 164.81, 196.00, 261.63], [146.83, 174.61, 220.00, 293.66], [174.61, 220.00, 261.63, 329.63]],
+                type: 'sine',
+                filterFreq: 400
+            },
+            metal: {
+                bpm: 160, // Molto veloce
+                scale: [82.41, 87.31, 110.00, 116.54, 123.47, 164.81],
+                chords: [[82.41, 123.47], [87.31, 130.81], [110.00, 164.81], [73.42, 110.00]],
+                type: 'square', // Square per simulare distorsione ruvida
+                filterFreq: 3500
+            },
+            funk: {
+                bpm: 110, // Groove medio
+                scale: [98.00, 116.54, 130.81, 146.83, 164.81, 196.00, 233.08],
+                chords: [[98.00, 130.81, 164.81, 233.08], [116.54, 146.83, 196.00, 261.63]],
+                type: 'triangle',
+                filterFreq: 2500
+            },
+            classic: {
+                bpm: 140, // Stile valzer/allegro
+                scale: [130.81, 146.83, 164.81, 174.61, 196.00, 220.00, 246.94, 261.63],
+                chords: [[130.81, 164.81, 196.00], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66], [146.83, 196.00, 246.94]],
+                type: 'sine', // Suono puro stile carillon/flauto
+                filterFreq: 1800
+            }
+        };
+
+        window.onload = function() {
+            createTileTexture();
+            init3D();
+            setupMenuNavigation();
+            updateAudioStyleUI();
+            
+            // Inizializza audio per permettere l'hover sonoro al primo click o interazione
+            document.body.addEventListener('click', () => {
+                if(!audioCtx) initAudioEngine();
+            }, { once: true });
+            
+            showMainMenu(); // Ensure we start cleanly in the main menu state
+            animate();
+        };
+
+        function createTileTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 256, 256);
+            
+            const grad = ctx.createRadialGradient(128, 128, 40, 128, 128, 128);
+            grad.addColorStop(0, "rgba(255,255,255,1)");
+            grad.addColorStop(1, "rgba(220,220,245,0.85)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.strokeStyle = 'rgba(15, 15, 30, 0.4)';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(0, 0, 256, 256);
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(6, 6, 244, 244);
+
+            tileTexture = new THREE.CanvasTexture(canvas);
+            tileTexture.anisotropy = 4;
+        }
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x030308, 0.0035);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            document.getElementById('game-container').appendChild(renderer.domElement);
+
+            createStarfield();
+            createMenuBackground(); // Initialize the new menu background
+            createPlayer();
+            buildRainbowRoad();
+            createGoldArches();
+            setupLights();
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function createMenuBackground() {
+            menuBackgroundGroup = new THREE.Group();
+            // Position it in front of the camera when it's at the starting position
+            menuBackgroundGroup.position.set(0, BALL_Y_OFFSET, -30);
+            scene.add(menuBackgroundGroup);
+
+            // Core glowing sphere
+            const coreGeo = new THREE.SphereGeometry(3.5, 32, 32);
+            const coreMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xffd700,
+                emissiveIntensity: 1.5,
+                roughness: 0.2,
+            });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            menuBackgroundGroup.add(core);
+
+            // Orbiting intricate rings (Neon Astrolabe effect)
+            const ringGeo = new THREE.TorusGeometry(10, 0.6, 16, 100);
+            
+            const ringMat1 = new THREE.MeshStandardMaterial({ color: 0xff007f, emissive: 0xff007f, emissiveIntensity: 0.9, metalness: 0.8 });
+            const ringMat2 = new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 0.9, metalness: 0.8 });
+            const ringMat3 = new THREE.MeshStandardMaterial({ color: 0x9400d3, emissive: 0x9400d3, emissiveIntensity: 0.9, metalness: 0.8 });
+            
+            const r1 = new THREE.Mesh(ringGeo, ringMat1);
+            r1.rotation.x = Math.PI / 2;
+            r1.userData = { speedX: 0.01, speedY: 0.005, speedZ: 0 };
+            
+            const r2 = new THREE.Mesh(ringGeo, ringMat2);
+            r2.rotation.y = Math.PI / 3;
+            r2.rotation.x = Math.PI / 4;
+            r2.userData = { speedX: 0.007, speedY: -0.01, speedZ: 0.005 };
+            
+            const r3 = new THREE.Mesh(ringGeo, ringMat3);
+            r3.rotation.y = -Math.PI / 3;
+            r3.rotation.x = -Math.PI / 4;
+            r3.userData = { speedX: -0.005, speedY: 0.008, speedZ: -0.01 };
+
+            menuBackgroundGroup.add(r1, r2, r3);
+
+            // Internal light source to make it glow onto the environment
+            const pointLight = new THREE.PointLight(0xff00ff, 3, 60);
+            menuBackgroundGroup.add(pointLight);
+        }
+
+        function createStarfield() {
+            const starCount = 3000;
+            const geo = new THREE.BufferGeometry();
+            const positions = new Float32Array(starCount * 3);
+            const colors = new Float32Array(starCount * 3);
+            
+            const colorPalette = [
+                new THREE.Color(0xffffff),
+                new THREE.Color(0xffd700),
+                new THREE.Color(0x00ffff),
+                new THREE.Color(0xff007f)
+            ];
+
+            for(let i = 0; i < starCount; i++) {
+                const radius = 50 + Math.random() * 350;
+                const theta = Math.random() * Math.PI * 2;
+                const z = (Math.random() - 0.2) * 1500;
+
+                positions[i*3] = radius * Math.cos(theta);
+                positions[i*3+1] = radius * Math.sin(theta);
+                positions[i*3+2] = -z;
+
+                const c = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+                colors[i*3] = c.r;
+                colors[i*3+1] = c.g;
+                colors[i*3+2] = c.b;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            
+            const mat = new THREE.PointsMaterial({ 
+                size: 1.4, 
+                vertexColors: true, 
+                transparent: true, 
+                opacity: 0.95
+            });
+            starfieldPoints = new THREE.Points(geo, mat);
+            scene.add(starfieldPoints);
+        }
+
+        function createPlayer() {
+            playerGroup = new THREE.Group();
+            scene.add(playerGroup);
+
+            const geo = new THREE.SphereGeometry(BALL_RADIUS, 32, 32);
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = 128; canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0,0,128,128);
+            grad.addColorStop(0, '#ffd700');
+            grad.addColorStop(0.5, '#ff007f');
+            grad.addColorStop(1, '#00bfff');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0,0,128,128);
+            const ballTex = new THREE.CanvasTexture(canvas);
+
+            const mat = new THREE.MeshStandardMaterial({ 
+                map: ballTex,
+                roughness: 0.1,
+                metalness: 0.85
+            });
+            playerMesh = new THREE.Mesh(geo, mat);
+            
+            playerMesh.position.set(0, BALL_Y_OFFSET, 0);
+            playerGroup.add(playerMesh);
+
+            camera.position.set(0, BALL_Y_OFFSET + 3.5, 9);
+            camera.lookAt(0, BALL_Y_OFFSET + 0.5, -15);
+            playerGroup.add(camera);
+
+            const ballLight = new THREE.PointLight(0xffd700, 2.0, 30);
+            ballLight.position.set(0, BALL_Y_OFFSET + 2, -2);
+            playerGroup.add(ballLight);
+        }
+
+        function buildRainbowRoad() {
+            if (tunnelGroup) scene.remove(tunnelGroup);
+            tunnelGroup = new THREE.Group();
+            scene.add(tunnelGroup);
+
+            holeGrid = [];
+            const segmentAngle = (Math.PI * 2) / SEGMENTS;
+
+            const positions = [];
+            const normals = [];
+            const colors = [];
+            const uvs = [];
+            const indices = [];
+            let vertexOffset = 0;
+
+            const maxHoles = isTutorial ? 1 : 2; 
+            const holeProbability = isTutorial ? 0.085 : 0.13;
+
+            for (let r = -START_EXTRA_RINGS; r < NUM_RINGS; r++) {
+                if (r >= 0) {
+                    holeGrid[r] = new Array(SEGMENTS).fill(false);
+                }
+
+                const isSafeZone = (r < 35 || r > NUM_RINGS - 25);
+                const z1 = -r * RING_SPACING;
+                const z2 = -(r + 1) * RING_SPACING;
+
+                let holesInRing = 0;
+
+                for (let s = 0; s < SEGMENTS; s++) {
+                    let isHole = false;
+
+                    if (!isSafeZone && r >= 0) {
+                        if (Math.random() < holeProbability && holesInRing < maxHoles) {
+                            isHole = true;
+                            holesInRing++;
+                        }
+                    }
+
+                    if (r >= 0) {
+                        holeGrid[r][s] = isHole;
+                    }
+
+                    if (!isHole) {
+                        const centerAngle = s * segmentAngle;
+                        const a1 = centerAngle - segmentAngle / 2;
+                        const a2 = centerAngle + segmentAngle / 2;
+
+                        const cos1 = Math.cos(a1), sin1 = Math.sin(a1);
+                        const cos2 = Math.cos(a2), sin2 = Math.sin(a2);
+
+                        positions.push(TUNNEL_RADIUS * cos1, TUNNEL_RADIUS * sin1, z1);
+                        positions.push(TUNNEL_RADIUS * cos2, TUNNEL_RADIUS * sin2, z1);
+                        positions.push(TUNNEL_RADIUS * cos1, TUNNEL_RADIUS * sin1, z2);
+                        positions.push(TUNNEL_RADIUS * cos2, TUNNEL_RADIUS * sin2, z2);
+
+                        normals.push(-cos1, -sin1, 0);
+                        normals.push(-cos2, -sin2, 0);
+                        normals.push(-cos1, -sin1, 0);
+                        normals.push(-cos2, -sin2, 0);
+
+                        let quadColor = new THREE.Color();
+                        if (r >= NUM_RINGS - 12) {
+                            const isBlack = (r % 2 === 0) ? (s % 2 === 0) : (s % 2 !== 0);
+                            quadColor.setHex(isBlack ? 0x222222 : 0xffffff);
+                        } else {
+                            const positiveR = r + START_EXTRA_RINGS;
+                            const hue = (((positiveR * RING_SPACING) * 1.0) % 250) / 250; 
+                            quadColor.setHSL(hue, 0.95, 0.6);
+                        }
+
+                        for (let i = 0; i < 4; i++) {
+                            colors.push(quadColor.r, quadColor.g, quadColor.b);
+                        }
+
+                        uvs.push(0, 0);
+                        uvs.push(1, 0);
+                        uvs.push(0, 1);
+                        uvs.push(1, 1);
+
+                        indices.push(
+                            vertexOffset, vertexOffset + 2, vertexOffset + 1,
+                            vertexOffset + 1, vertexOffset + 2, vertexOffset + 3
+                        );
+
+                        vertexOffset += 4;
+                    }
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(indices);
+
+            const mat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                side: THREE.DoubleSide,
+                map: tileTexture,
+                roughness: 0.15,
+                metalness: 0.2,
+                emissive: 0xffffff,
+                emissiveIntensity: 0.4, 
+                transparent: true,
+                opacity: 0.95
+            });
+
+            const tunnelMesh = new THREE.Mesh(geo, mat);
+            tunnelGroup.add(tunnelMesh);
+            
+            // Crea la stella gigante esattamente centrata sull'asse del tunnel alla fine
+            createFinishStar(-TUNNEL_LENGTH - 40);
+        }
+
+        function createFinishStar(zPos) {
+            if (finishStar) {
+                scene.remove(finishStar);
+                finishStar.geometry.dispose();
+                finishStar.material.dispose();
+            }
+
+            const pts = [];
+            const colors = [];
+            const outerRadius = 38;
+            const innerRadius = 15;
+
+            // Vertice centrale (Giallo/Oro) posizionato all'esatto centro del tunnel
+            pts.push(0, BALL_Y_OFFSET, 0);
+            colors.push(1, 0.843, 0); 
+
+            const numPoints = 10; 
+            for(let i = 0; i < numPoints; i++) {
+                const a = (i / numPoints) * Math.PI * 2;
+                const r = (i % 2 === 0) ? outerRadius : innerRadius;
+                // Disposta in modo circolare attorno all'offset verticale del tunnel
+                pts.push(Math.sin(a) * r, BALL_Y_OFFSET + Math.cos(a) * r, 0); 
+
+                if (i % 2 === 0) {
+                    const color = new THREE.Color();
+                    color.setHSL(i / numPoints, 1.0, 0.5);
+                    colors.push(color.r, color.g, color.b);
+                } else {
+                    colors.push(1, 0.843, 0);
+                }
+            }
+
+            const indices = [];
+            for(let i = 1; i <= numPoints; i++) {
+                const next = (i === numPoints) ? 1 : i + 1;
+                indices.push(0, i, next);
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geo.setIndex(indices);
+
+            const mat = new THREE.MeshBasicMaterial({
+                vertexColors: true,
+                side: THREE.DoubleSide
+            });
+
+            finishStar = new THREE.Mesh(geo, mat);
+            finishStar.position.set(0, 0, zPos);
+            scene.add(finishStar);
+        }
+
+        function createGoldArches() {
+            if (archesGroup) scene.remove(archesGroup);
+            archesGroup = new THREE.Group();
+            scene.add(archesGroup);
+
+            const archGeo = new THREE.TorusGeometry(TUNNEL_RADIUS + 1, 0.4, 16, 64);
+            const archMat = new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                emissive: 0xffaa00,
+                emissiveIntensity: 0.6,
+                metalness: 1.0,
+                roughness: 0.2
+            });
+
+            for(let z = 0; z < TUNNEL_LENGTH; z += 120) {
+                const arch = new THREE.Mesh(archGeo, archMat);
+                arch.position.set(0, 0, -z);
+                archesGroup.add(arch);
+            }
+        }
+
+        function setupLights() {
+            const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(20, 50, 30);
+            scene.add(dirLight);
+        }
+
+        function setupMenuNavigation() {
+            window.addEventListener('keydown', (e) => {
+                
+                // 1. Handle Key Rebinding globally
+                if (rebindingTarget) {
+                    e.preventDefault();
+                    bindKey(rebindingTarget, e.code);
+                    return;
+                }
+
+                // 2. Handle ESCAPE key for Pause toggling or going back
+                if (e.code === 'Escape') {
+                    if (!document.getElementById('options-menu').classList.contains('hidden')) {
+                        showMainMenu(); // Esc in options goes back to main
+                        return;
+                    }
+                    togglePause();
+                    return;
+                }
+
+                // 3. Handle inputs while Paused (Menu Navigation)
+                if (isPaused) {
+                    if (document.getElementById('confirm-reset-panel').classList.contains('hidden') === false) {
+                        // In confirm menu - rely on mouse clicks for safety to avoid accidental double-taps
+                        return; 
+                    } else {
+                        // In Pause Menu
+                        if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                            activePauseIndex = (activePauseIndex - 1 + 3) % 3;
+                            updatePauseHighlight();
+                            playSFX('hover');
+                        } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+                            activePauseIndex = (activePauseIndex + 1) % 3;
+                            updatePauseHighlight();
+                            playSFX('hover');
+                        } else if (e.code === 'Space' || e.code === 'Enter') {
+                            executePauseAction(activePauseIndex);
+                        }
+                    }
+                    return; // Prevent game inputs while paused
+                }
+
+                // 4. Handle Gameplay Inputs
+                if (isPlaying) {
+                    if (customKeys.left.includes(e.code)) keysPressed.left = true;
+                    if (customKeys.right.includes(e.code)) keysPressed.right = true;
+
+                    if (e.code === 'Space' && isTimeStopped) {
+                        resumeTimeStop();
+                    }
+                    return;
+                }
+
+                // 5. Handle Main Menu Inputs
+                if (document.getElementById('main-menu').classList.contains('hidden') === false) {
+                    if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+                        activeMenuIndex = (activeMenuIndex - 1 + menuActions.length) % menuActions.length;
+                        updateMenuHighlight();
+                        playSFX('hover'); 
+                    } else if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+                        activeMenuIndex = (activeMenuIndex + 1) % menuActions.length;
+                        updateMenuHighlight();
+                        playSFX('hover');
+                    } else if (e.code === 'Space' || e.code === 'Enter') {
+                        executeMenuAction(menuActions[activeMenuIndex]);
+                    }
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (customKeys.left.includes(e.code)) keysPressed.left = false;
+                if (customKeys.right.includes(e.code)) keysPressed.right = false;
+            });
+        }
+
+        function updateMenuHighlight() {
+            const items = document.querySelectorAll('#main-menu .menu-item');
+            items.forEach((item, idx) => {
+                item.classList.toggle('active', idx === activeMenuIndex);
+            });
+        }
+        
+        function hoverMenuItem(index) {
+            if (activeMenuIndex !== index) {
+                activeMenuIndex = index;
+                updateMenuHighlight();
+                playSFX('hover');
+            }
+        }
+
+        function selectMenuItem(index) {
+            activeMenuIndex = index;
+            updateMenuHighlight();
+            executeMenuAction(menuActions[index]);
+        }
+
+        function executeMenuAction(action) {
+            playSFX('click');
+            if (action === 'play') {
+                startGame(false);
+            } else if (action === 'options') {
+                showOptionsMenu();
+            } else if (action === 'tutorial') {
+                startGame(true);
+            }
+        }
+
+        function showMainMenu() {
+            // Hide all other panels
+            document.getElementById('options-menu').classList.add('hidden');
+            document.getElementById('game-over-panel').classList.add('hidden');
+            document.getElementById('win-panel').classList.add('hidden');
+            document.getElementById('pause-menu').classList.add('hidden');
+            document.getElementById('confirm-reset-panel').classList.add('hidden');
+            document.getElementById('score-display').style.display = 'none';
+            document.getElementById('game-container').classList.remove('blur-bg');
+            
+            // Show main menu
+            document.getElementById('main-menu').classList.remove('hidden');
+            
+            // Update States
+            isPlaying = false;
+            isPaused = false;
+            isTutorial = false;
+            
+            // Toggle 3D Scene Elements for the custom background
+            if(tunnelGroup) tunnelGroup.visible = false;
+            if(archesGroup) archesGroup.visible = false;
+            if(finishStar) finishStar.visible = false;
+            if(menuBackgroundGroup) menuBackgroundGroup.visible = true;
+            
+            // Reset player position so camera sees the menu object perfectly
+            playerGroup.position.set(0, 0, 0);
+            playerGroup.rotation.set(0, 0, 0);
+            playerMesh.position.set(0, BALL_Y_OFFSET, 0);
+            playerMesh.scale.set(1, 1, 1);
+        }
+
+        function showOptionsMenu() {
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('options-menu').classList.remove('hidden');
+        }
+
+        function startRebind(direction) {
+            rebindingTarget = direction;
+            const lbl = document.getElementById(`lbl-bind-${direction}`);
+            lbl.innerText = "PRESS ANY KEY...";
+            lbl.classList.add('animate-pulse', 'text-yellow-400');
+        }
+
+        function bindKey(direction, code) {
+            if (direction === 'left') {
+                customKeys.left = [code];
+                document.getElementById('lbl-bind-left').innerText = code.replace('Key', '');
+                document.getElementById('lbl-bind-left').classList.remove('animate-pulse', 'text-yellow-400');
+            } else {
+                customKeys.right = [code];
+                document.getElementById('lbl-bind-right').innerText = code.replace('Key', '');
+                document.getElementById('lbl-bind-right').classList.remove('animate-pulse', 'text-yellow-400');
+            }
+            rebindingTarget = null;
+            playSFX('click');
+        }
+
+        function togglePause() {
+            if (!isPlaying || isFalling) return; // Cannot pause in menus or while dying
+
+            isPaused = !isPaused;
+            
+            if (isPaused) {
+                // Trigger Pause
+                document.getElementById('pause-menu').classList.remove('hidden');
+                document.getElementById('game-container').classList.add('blur-bg');
+                
+                // Suspend Audio precisely
+                if (audioCtx && audioCtx.state === 'running') {
+                    audioCtx.suspend(); 
+                }
+                playSFX('click'); // Play local sound (bypasses suspend logic because it triggers after)
+                
+            } else {
+                // Resume
+                document.getElementById('pause-menu').classList.add('hidden');
+                document.getElementById('confirm-reset-panel').classList.add('hidden');
+                document.getElementById('game-container').classList.remove('blur-bg');
+                
+                // Resume Audio precisely
+                if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+                    audioCtx.resume();
+                }
+            }
+        }
+
+        function updatePauseHighlight() {
+            const items = document.querySelectorAll('#pause-menu .menu-item');
+            items.forEach((item, idx) => {
+                item.classList.toggle('active', idx === activePauseIndex);
+            });
+        }
+
+        function hoverPauseItem(index) {
+            if (activePauseIndex !== index) {
+                activePauseIndex = index;
+                updatePauseHighlight();
+                playSFX('hover');
+            }
+        }
+
+        function executePauseAction(index) {
+            playSFX('click');
+            if (index === 0) {
+                togglePause(); // Resume
+            } else if (index === 1) {
+                // Reset (Show Confirm)
+                document.getElementById('pause-menu').classList.add('hidden');
+                document.getElementById('confirm-reset-panel').classList.remove('hidden');
+            } else if (index === 2) {
+                // Main Menu
+                isPaused = false;
+                if (audioCtx && audioCtx.state === 'suspended' && !isMuted) audioCtx.resume();
+                showMainMenu();
+            }
+        }
+
+        function cancelReset() {
+            playSFX('click');
+            document.getElementById('confirm-reset-panel').classList.add('hidden');
+            document.getElementById('pause-menu').classList.remove('hidden');
+        }
+
+        function executeReset() {
+            playSFX('click');
+            document.getElementById('confirm-reset-panel').classList.add('hidden');
+            document.getElementById('game-container').classList.remove('blur-bg');
+            isPaused = false;
+            
+            if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+                audioCtx.resume();
+            }
+            resetGame();
+        }
+
+        function initAudioEngine() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended' && !isPaused) {
+                audioCtx.resume();
+            }
+            audioNoteStep = 0;
+            if (audioTimer) clearTimeout(audioTimer);
+            scheduleMusicBeat();
+        }
+
+        function stopAudioEngine() {
+            if (audioTimer) clearTimeout(audioTimer);
+        }
+
+        function setAudioStyle(style) {
+            activeAudioStyle = style;
+            updateAudioStyleUI();
+            playSFX('click');
+        }
+
+        function updateAudioStyleUI() {
+            document.querySelectorAll('.audio-style-btn').forEach(btn => {
+                if (btn.getAttribute('data-style') === activeAudioStyle) {
+                    btn.classList.add('ring-2', 'ring-yellow-400', 'font-black');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-yellow-400', 'font-black');
+                }
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('mute-btn');
+            if (isMuted) {
+                btn.className = "px-3 py-1 bg-red-600 text-white font-bold text-xs rounded hover:bg-red-500 transition";
+                btn.innerHTML = `<i class="fa-solid fa-volume-xmark mr-1"></i> MUTED`;
+            } else {
+                btn.className = "px-3 py-1 bg-emerald-600 text-white font-bold text-xs rounded hover:bg-emerald-500 transition";
+                btn.innerHTML = `<i class="fa-solid fa-volume-high mr-1"></i> ENABLED`;
+            }
+            playSFX('click');
+        }
+
+        function updateVolume(type, val) {
+            if (type === 'music') {
+                musicVolume = val / 100;
+                document.getElementById('val-music-vol').innerText = `${val}%`;
+            } else {
+                sfxVolume = val / 100;
+                document.getElementById('val-sfx-vol').innerText = `${val}%`;
+            }
+        }
+
+        function scheduleMusicBeat() {
+            if (!isPlaying || isMuted || !audioCtx) {
+                audioTimer = setTimeout(scheduleMusicBeat, 250);
+                return;
+            }
+            // Do not advance rhythm if paused
+            if (isPaused) {
+                audioTimer = setTimeout(scheduleMusicBeat, 100);
+                return;
+            }
+
+            const preset = SOUND_PRESETS[activeAudioStyle];
+            const now = audioCtx.currentTime;
+            const sixteenthDuration = (60 / preset.bpm) / 4;
+
+            const step = audioNoteStep % 16;
+            const measure = Math.floor(audioNoteStep / 16);
+            const chordIdx = measure % preset.chords.length;
+
+            switch(activeAudioStyle) {
+                case 'phunk':
+                    if (step === 0 || step === 8) playSynthChord(now, preset.chords[chordIdx], sixteenthDuration * 6, preset.type, preset.filterFreq, 0.05, 0.4);
+                    if (step % 4 === 0) playKick(now);
+                    if (step === 4 || step === 12) playSnare(now);
+                    if (step % 4 === 2) playLeadTone(now, preset.scale[0] / 2, sixteenthDuration, 'square', 0.01, 0.1); 
+                    if (step % 3 === 0) playLeadTone(now, preset.scale[Math.floor(Math.random() * preset.scale.length)], sixteenthDuration * 1.5, preset.type, 0.02, 0.2);
+                    break;
+                case 'relax':
+                    if (step === 0) playSynthChord(now, preset.chords[chordIdx], sixteenthDuration * 16, preset.type, preset.filterFreq, 2.0, 3.0);
+                    if (step === 0) playKick(now, 0.1); 
+                    if (step % 4 === 0) {
+                        const noteFreq = preset.scale[Math.floor(Math.random() * preset.scale.length)] * 2;
+                        playLeadTone(now, noteFreq, sixteenthDuration * 4, 'sine', 0.1, 0.8);
+                    }
+                    break;
+                case 'metal':
+                    if (step === 0 || step === 6 || step === 10) playSynthChord(now, preset.chords[chordIdx], sixteenthDuration * 2, preset.type, preset.filterFreq, 0.01, 0.2);
+                    if (step % 4 === 0 || step % 4 === 2) playKick(now, 0.4); 
+                    if (step === 4 || step === 12) playSnare(now);
+                    playLeadTone(now, preset.scale[0] / 2, sixteenthDuration * 0.8, 'sawtooth', 0.01, 0.05);
+                    break;
+                case 'funk':
+                    if (step === 0 || step === 3 || step === 8 || step === 14) {
+                        const isHigh = Math.random() > 0.5 ? 2 : 1; 
+                        playLeadTone(now, preset.scale[0] * isHigh, sixteenthDuration, 'triangle', 0.01, 0.1);
+                    }
+                    if (step === 4 || step === 11) playSynthChord(now, preset.chords[chordIdx], sixteenthDuration, preset.type, preset.filterFreq, 0.01, 0.1);
+                    if (step === 0 || step === 8) playKick(now);
+                    if (step === 4 || step === 12) playSnare(now);
+                    break;
+                case 'classic':
+                    const chord = preset.chords[chordIdx];
+                    let arpNote;
+                    if (step % 4 === 0) arpNote = chord[0];
+                    else if (step % 4 === 1) arpNote = chord[2];
+                    else if (step % 4 === 2) arpNote = chord[1];
+                    else arpNote = chord[2];
+                    playLeadTone(now, arpNote, sixteenthDuration * 1.5, preset.type, 0.05, 0.3);
+                    
+                    if (step === 0 || step === 8) {
+                        playLeadTone(now, preset.scale[Math.floor(Math.random() * preset.scale.length)] * 2, sixteenthDuration * 2, preset.type, 0.05, 0.2);
+                    }
+                    break;
+            }
+
+            audioNoteStep++;
+            audioTimer = setTimeout(scheduleMusicBeat, sixteenthDuration * 1000);
+        }
+
+        function playSynthChord(time, freqs, duration, type, filterCutoff, attack = 0.05, release = 0.2) {
+            freqs.forEach(freq => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, time);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(filterCutoff, time);
+
+                gain.gain.setValueAtTime(0, time);
+                gain.gain.linearRampToValueAtTime(0.04 * musicVolume, time + attack);
+                gain.gain.exponentialRampToValueAtTime(0.001, time + duration + release);
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(time);
+                osc.stop(time + duration + release);
+            });
+        }
+
+        function playLeadTone(time, freq, duration, type, attack = 0.02, release = 0.1) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, time);
+
+            gain.gain.setValueAtTime(0, time);
+            gain.gain.linearRampToValueAtTime(0.03 * musicVolume, time + attack);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + duration + release);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time);
+            osc.stop(time + duration + release);
+        }
+
+        function playKick(time, force = 0.3) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(130, time);
+            osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.15);
+            gain.gain.setValueAtTime(force * musicVolume, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.15);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time);
+            osc.stop(time + 0.15);
+        }
+
+        function playSnare(time) {
+            const bufferSize = Math.floor(audioCtx.sampleRate * 0.1);
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.12 * musicVolume, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+            noise.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start(time);
+        }
+
+        function playSFX(type) {
+            if (!audioCtx || sfxVolume <= 0) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            if (type === 'hover') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(800, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.05);
+                gain.gain.setValueAtTime(0.1 * sfxVolume, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+            } else if (type === 'click' || type === 'confirm') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(1400, now + 0.1);
+                gain.gain.setValueAtTime(0.15 * sfxVolume, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            } else if (type === 'pass') {
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.2);
+                gain.gain.setValueAtTime(0.25 * sfxVolume, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            }
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        }
+
+        function triggerTutorialTimestop(title, desc) {
+            isTimeStopped = true;
+            const banner = document.getElementById('tutorial-banner');
+            document.getElementById('tut-title').innerText = title;
+            document.getElementById('tut-desc').innerText = desc;
+            banner.classList.add('visible');
+            playSFX('pass');
+
+            setTimeout(() => {
+                if (isTimeStopped) resumeTimeStop();
+            }, 4200);
+        }
+
+        function resumeTimeStop() {
+            isTimeStopped = false;
+            document.getElementById('tutorial-banner').classList.remove('visible');
+        }
+
+        function updateAutopilotSteering() {
+            const zPos = Math.abs(playerGroup.position.z);
+            const currentRing = Math.floor(zPos / RING_SPACING);
+            const segmentAngle = (Math.PI * 2) / SEGMENTS;
+            
+            let currentAngle = (1.5 * Math.PI + (playerGroup.rotation.z % (Math.PI * 2))) % (Math.PI * 2);
+            if (currentAngle < 0) currentAngle += Math.PI * 2;
+
+            const currentSeg = Math.floor((currentAngle + segmentAngle / 2) / segmentAngle) % SEGMENTS;
+
+            const MAX_LOOKAHEAD = 22; 
+
+            let currentSafeDist = 0;
+            for (let i = 1; i <= MAX_LOOKAHEAD; i++) {
+                const checkRing = currentRing + i;
+                if (checkRing < NUM_RINGS && holeGrid[checkRing] && holeGrid[checkRing][currentSeg] === true) {
+                    break;
+                }
+                currentSafeDist++;
+            }
+
+            if (currentSafeDist > 8) {
+                const targetAngle = currentSeg * segmentAngle;
+                let diff = targetAngle - currentAngle;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                playerGroup.rotation.z += diff * 0.08; 
+                return;
+            }
+
+            let bestSeg = currentSeg;
+            let bestScore = -99999;
+
+            for (let seg = 0; seg < SEGMENTS; seg++) {
+                let score = 0;
+                
+                let cwDist = (seg - currentSeg + SEGMENTS) % SEGMENTS;
+                let ccwDist = (currentSeg - seg + SEGMENTS) % SEGMENTS;
+                let dist = Math.min(cwDist, ccwDist);
+                let dir = (cwDist <= ccwDist) ? 1 : -1;
+
+                score -= dist * 2;
+
+                let clearAhead = 0;
+                for (let i = 1; i <= MAX_LOOKAHEAD; i++) {
+                    const checkRing = currentRing + i;
+                    if (checkRing >= NUM_RINGS) {
+                        clearAhead++;
+                        continue;
+                    }
+                    if (holeGrid[checkRing] && holeGrid[checkRing][seg] === true) {
+                        break;
+                    }
+                    clearAhead++;
+                }
+
+                score += clearAhead * 15;
+
+                let transitionSafe = true;
+                if (dist > 0) {
+                    let stepSeg = currentSeg;
+                    for (let step = 1; step <= dist; step++) {
+                        stepSeg = (stepSeg + dir + SEGMENTS) % SEGMENTS;
+                        let checkRadius = Math.min(4, step + 1); 
+                        for (let r = 1; r <= checkRadius; r++) {
+                             if (currentRing + r < NUM_RINGS && holeGrid[currentRing + r] && holeGrid[currentRing + r][stepSeg] === true) {
+                                 transitionSafe = false;
+                             }
+                        }
+                    }
+                }
+
+                if (!transitionSafe) {
+                    score -= 1000; 
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestSeg = seg;
+                }
+            }
+
+            const targetAngle = bestSeg * segmentAngle;
+            let diff = targetAngle - currentAngle;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+
+            playerGroup.rotation.z += diff * 0.22;
+        }
+
+        function startGame(autoflag) {
+            // Hide all UI
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('options-menu').classList.add('hidden');
+            document.getElementById('game-over-panel').classList.add('hidden');
+            document.getElementById('win-panel').classList.add('hidden');
+            document.getElementById('pause-menu').classList.add('hidden');
+            document.getElementById('confirm-reset-panel').classList.add('hidden');
+            document.getElementById('game-container').classList.remove('blur-bg');
+            document.getElementById('score-display').style.display = 'block';
+
+            const modeBadge = document.getElementById('mode-badge');
+            if (autoflag) {
+                modeBadge.classList.remove('hidden');
+            } else {
+                modeBadge.classList.add('hidden');
+            }
+            
+            // Switch 3D visibility from menu background to game track
+            if (tunnelGroup) tunnelGroup.visible = true;
+            if (archesGroup) archesGroup.visible = true;
+            if (menuBackgroundGroup) menuBackgroundGroup.visible = false;
+            if (finishStar) finishStar.visible = true;
+
+            isTutorial = autoflag; 
+            
+            // Modifica lunghezza tunnel in base alla modalità (Bot = 1500, Player = 2400)
+            TUNNEL_LENGTH = isTutorial ? 1500 : 2400; 
+            NUM_RINGS = Math.floor(TUNNEL_LENGTH / RING_SPACING);
+
+            buildRainbowRoad();
+            createGoldArches();
+            
+            tutorialStep = 0;
+            isTimeStopped = false;
+            isFalling = false;
+            isPaused = false;
+            isPlaying = true;
+            rotVelocity = 0;
+            
+            playerGroup.position.set(0, 0, 0);
+            playerGroup.rotation.set(0, 0, 0);
+            playerMesh.position.set(0, BALL_Y_OFFSET, 0);
+            playerMesh.scale.set(1, 1, 1);
+
+            currentSpeed = BASE_SPEED;
+            initAudioEngine();
+        }
+
+        function resetGame() {
+            startGame(isTutorial);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function checkCollision() {
+            const zPos = Math.abs(playerGroup.position.z);
+            const ringIndex = Math.floor(zPos / RING_SPACING);
+
+            if (ringIndex >= NUM_RINGS - 5) {
+                gameWin();
+                return;
+            }
+
+            const segmentAngle = (Math.PI * 2) / SEGMENTS;
+            let angle = (1.5 * Math.PI + (playerGroup.rotation.z % (Math.PI * 2))) % (Math.PI * 2);
+            if (angle < 0) angle += Math.PI * 2;
+
+            const segmentIndex = Math.floor((angle + segmentAngle / 2) / segmentAngle) % SEGMENTS;
+
+            if (ringIndex >= 0 && holeGrid[ringIndex] && holeGrid[ringIndex][segmentIndex] === true) {
+                gameOver();
+            }
+        }
+
+        function gameOver() {
+            if (isFalling) return;
+            isPlaying = false;
+            isFalling = true;
+            stopAudioEngine();
+
+            const dist = Math.floor(Math.abs(playerGroup.position.z));
+            document.getElementById('final-score').innerText = `Distance: ${dist}m`;
+
+            setTimeout(() => {
+                document.getElementById('score-display').style.display = 'none';
+                document.getElementById('game-over-panel').classList.remove('hidden');
+            }, 800);
+        }
+
+        function gameWin() {
+            isPlaying = false;
+            stopAudioEngine();
+            document.getElementById('score-display').style.display = 'none';
+            document.getElementById('win-panel').classList.remove('hidden');
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Execute game logic ONLY if playing and NOT paused
+            if (isPlaying && !isPaused) {
+                const effectiveSpeed = isTimeStopped ? currentSpeed * 0.05 : currentSpeed;
+
+                if (!isFalling) {
+                    playerGroup.position.z -= effectiveSpeed;
+
+                    if (isTutorial) {
+                        updateAutopilotSteering();
+
+                        const currentZ = Math.abs(playerGroup.position.z);
+                        if (currentZ > 40 && tutorialStep === 0) {
+                            tutorialStep = 1;
+                            triggerTutorialTimestop("MOVEMENT", "USE ARROWS OR CONFIGURED KEYS TO ROTATE THE BALL ON THE TRACK!");
+                        } else if (currentZ > 140 && tutorialStep === 1) {
+                            tutorialStep = 2;
+                            triggerTutorialTimestop("WATCH OUT FOR HOLES!", "DODGE THE MISSING TILES! THE BOT WILL AUTOMATICALLY DODGE HOLES TO SHOW YOU THE PATH!");
+                        } else if (currentZ > 280 && tutorialStep === 2) {
+                            tutorialStep = 3;
+                            triggerTutorialTimestop("GOLDEN ARCHES", "YOU PASSED AN ARCH! KEEP THE RHYTHM UNTIL THE END OF THE TRACK!");
+                        }
+                    } else {
+                        let targetRot = 0;
+                        if (keysPressed.left) targetRot -= ROTATION_SPEED;
+                        if (keysPressed.right) targetRot += ROTATION_SPEED;
+
+                        rotVelocity += (targetRot - rotVelocity) * 0.25;
+                        playerGroup.rotation.z += rotVelocity;
+                    }
+
+                    playerMesh.rotation.x -= effectiveSpeed / BALL_RADIUS;
+
+                    checkCollision();
+
+                    const currentZ = Math.abs(playerGroup.position.z);
+                    const percent = Math.min(100, Math.floor((currentZ / TUNNEL_LENGTH) * 100));
+                    document.getElementById('score-text').innerText = `${percent}%  -  ${Math.floor(currentZ)}m`;
+
+                    currentSpeed = Math.min(BASE_SPEED * 2.0, BASE_SPEED + (currentZ / TUNNEL_LENGTH) * 0.8);
+                }
+            }
+
+            // Fall animation freezes if paused
+            if (isFalling && !isPaused) {
+                playerMesh.position.y -= 0.6;
+                if (playerMesh.scale.x > 0.02) {
+                    playerMesh.scale.multiplyScalar(0.92);
+                }
+            }
+
+            // Ruota la stella gigante del traguardo
+            if (finishStar) {
+                finishStar.rotation.z -= 0.015;
+            }
+            
+            // Effetto sfondo di scorrimento animato nel Menu Principale
+            if (!isPlaying && starfieldPoints) {
+                const positions = starfieldPoints.geometry.attributes.position.array;
+                for (let i = 2; i < positions.length; i += 3) {
+                    positions[i] += 1.2; // Muove le stelle verso la telecamera
+                    if (positions[i] > 50) {
+                        positions[i] = -1200; // Riposiziona in fondo per un flusso continuo
+                    }
+                }
+                starfieldPoints.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Always render the scene
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

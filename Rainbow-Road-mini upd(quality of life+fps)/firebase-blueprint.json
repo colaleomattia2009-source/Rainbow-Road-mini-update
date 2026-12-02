@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Cloud save profile for Rainbow Road 3D containing unlocked levels, skins, shards, challenges, infinite record, and user preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name.",
+          "maxLength": 64
+        },
+        "shards": {
+          "type": "integer",
+          "description": "Total Cosmic Shards collected by the player."
+        },
+        "unlockedSkins": {
+          "type": "array",
+          "description": "List of unlocked ball skin IDs (max 12)."
+        },
+        "selectedSkin": {
+          "type": "string",
+          "description": "Currently equipped ball skin ID.",
+          "enum": ["prism", "sakura", "solar", "aurora", "chronos", "magnetar", "zenith", "omega", "celestial"],
+          "maxLength": 32
+        },
+        "unlockedLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level number (1-12)."
+        },
+        "bestByLevel": {
+          "type": "object",
+          "description": "Best completion percentage per level (keys l1..l12)."
+        },
+        "completedChallenges": {
+          "type": "array",
+          "description": "List of completed challenge IDs (max 20)."
+        },
+        "challengeLastCompletedAt": {
+          "type": "object",
+          "description": "Unix ms timestamps of latest completion for daily/weekly challenges."
+        },
+        "bestInfiniteDistance": {
+          "type": "integer",
+          "description": "Highest distance achieved in Local 2P Infinite Mode."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Language, light/dark theme, audio, reverb, graphics, and cloud backup preferences."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total runs completed or attempted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial cloud save creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest cloud backup."
+        }
+      },
+      "required": [
+        "uid",
+        "shards",
+        "unlockedSkins",
+        "selectedSkin",
+        "unlockedLevel",
+        "bestByLevel",
+        "settings",
+        "totalRuns",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/playerSaves/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerSave"
+      },
+      "description": "Per-user cloud progression and settings backup document, explicitly saved by player choice or opt-in auto-save."
+    }
+  }
+}

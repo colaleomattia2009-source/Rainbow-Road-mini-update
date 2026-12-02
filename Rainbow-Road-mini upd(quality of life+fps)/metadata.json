@@ -1,0 +1,6 @@
+{
+  "name": "Rainbow Road 3D: Cosmic Odyssey",
+  "description": "Arcade 3D tunnel runner with unlockable shader skins and powers, multiple levels, map power-ups, procedural music, advanced settings, and optional player-controlled cloud save.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

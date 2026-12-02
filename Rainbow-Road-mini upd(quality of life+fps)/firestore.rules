@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidBestByLevel(bestMap) {
+      return bestMap is map &&
+        bestMap.keys().hasOnly(['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'l10', 'l11', 'l12']) &&
+        (!('l1' in bestMap) || (bestMap.l1 is number && bestMap.l1 >= 0 && bestMap.l1 <= 100)) &&
+        (!('l2' in bestMap) || (bestMap.l2 is number && bestMap.l2 >= 0 && bestMap.l2 <= 100)) &&
+        (!('l3' in bestMap) || (bestMap.l3 is number && bestMap.l3 >= 0 && bestMap.l3 <= 100)) &&
+        (!('l4' in bestMap) || (bestMap.l4 is number && bestMap.l4 >= 0 && bestMap.l4 <= 100)) &&
+        (!('l5' in bestMap) || (bestMap.l5 is number && bestMap.l5 >= 0 && bestMap.l5 <= 100)) &&
+        (!('l6' in bestMap) || (bestMap.l6 is number && bestMap.l6 >= 0 && bestMap.l6 <= 100)) &&
+        (!('l7' in bestMap) || (bestMap.l7 is number && bestMap.l7 >= 0 && bestMap.l7 <= 100)) &&
+        (!('l8' in bestMap) || (bestMap.l8 is number && bestMap.l8 >= 0 && bestMap.l8 <= 100)) &&
+        (!('l9' in bestMap) || (bestMap.l9 is number && bestMap.l9 >= 0 && bestMap.l9 <= 100)) &&
+        (!('l10' in bestMap) || (bestMap.l10 is number && bestMap.l10 >= 0 && bestMap.l10 <= 100)) &&
+        (!('l11' in bestMap) || (bestMap.l11 is number && bestMap.l11 >= 0 && bestMap.l11 <= 100)) &&
+        (!('l12' in bestMap) || (bestMap.l12 is number && bestMap.l12 >= 0 && bestMap.l12 <= 100));
+    }
+
+    function isValidChallengeTimestamps(tsMap) {
+      return tsMap is map &&
+        tsMap.keys().hasOnly([
+          'daily_sakura_rush',
+          'daily_aqua_dash',
+          'daily_emerald_sprint',
+          'daily_fuchsia_pulse',
+          'weekly_sunset_gauntlet',
+          'weekly_violet_apex',
+          'weekly_cobalt_nova'
+        ]) &&
+        (!('daily_sakura_rush' in tsMap) || (tsMap.daily_sakura_rush is number && tsMap.daily_sakura_rush >= 0)) &&
+        (!('daily_aqua_dash' in tsMap) || (tsMap.daily_aqua_dash is number && tsMap.daily_aqua_dash >= 0)) &&
+        (!('daily_emerald_sprint' in tsMap) || (tsMap.daily_emerald_sprint is number && tsMap.daily_emerald_sprint >= 0)) &&
+        (!('daily_fuchsia_pulse' in tsMap) || (tsMap.daily_fuchsia_pulse is number && tsMap.daily_fuchsia_pulse >= 0)) &&
+        (!('weekly_sunset_gauntlet' in tsMap) || (tsMap.weekly_sunset_gauntlet is number && tsMap.weekly_sunset_gauntlet >= 0)) &&
+        (!('weekly_violet_apex' in tsMap) || (tsMap.weekly_violet_apex is number && tsMap.weekly_violet_apex >= 0)) &&
+        (!('weekly_cobalt_nova' in tsMap) || (tsMap.weekly_cobalt_nova is number && tsMap.weekly_cobalt_nova >= 0));
+    }
+
+    function isValidSettingsMap(settings) {
+      return settings is map &&
+        settings.keys().hasOnly([
+          'language',
+          'theme',
+          'autoSaveCloud',
+          'backupFrequency',
+          'musicStyle',
+          'musicVolume',
+          'sfxVolume',
+          'masterVolume',
+          'isMuted',
+          'reverbEnabled',
+          'graphicsQuality',
+          'fov',
+          'showFps',
+          'particleDensity',
+          'starDensity',
+          'shaderQuality',
+          'vsyncMode',
+          'cameraShake',
+          'pixelRatioScale'
+        ]) &&
+        (!('language' in settings) || (settings.language is string && settings.language.size() >= 2 && settings.language.size() <= 8)) &&
+        (!('theme' in settings) || (settings.theme is string && settings.theme in ['dark', 'light'])) &&
+        (!('autoSaveCloud' in settings) || settings.autoSaveCloud is bool) &&
+        (!('backupFrequency' in settings) || (settings.backupFrequency is string && settings.backupFrequency.size() <= 32)) &&
+        (!('musicStyle' in settings) || (settings.musicStyle is string && settings.musicStyle.size() <= 32)) &&
+        (!('musicVolume' in settings) || (settings.musicVolume is number && settings.musicVolume >= 0 && settings.musicVolume <= 1)) &&
+        (!('sfxVolume' in settings) || (settings.sfxVolume is number && settings.sfxVolume >= 0 && settings.sfxVolume <= 1)) &&
+        (!('masterVolume' in settings) || (settings.masterVolume is number && settings.masterVolume >= 0 && settings.masterVolume <= 1)) &&
+        (!('isMuted' in settings) || settings.isMuted is bool) &&
+        (!('reverbEnabled' in settings) || settings.reverbEnabled is bool) &&
+        (!('graphicsQuality' in settings) || (settings.graphicsQuality is string && settings.graphicsQuality.size() <= 16)) &&
+        (!('fov' in settings) || (settings.fov is number && settings.fov >= 60 && settings.fov <= 105)) &&
+        (!('showFps' in settings) || settings.showFps is bool) &&
+        (!('particleDensity' in settings) || (settings.particleDensity is string && settings.particleDensity.size() <= 16)) &&
+        (!('starDensity' in settings) || (settings.starDensity is int && settings.starDensity >= 200 && settings.starDensity <= 5000)) &&
+        (!('shaderQuality' in settings) || (settings.shaderQuality is string && settings.shaderQuality.size() <= 16)) &&
+        (!('vsyncMode' in settings) || (settings.vsyncMode is string && settings.vsyncMode in ['on', 'off', 'adaptive'])) &&
+        (!('cameraShake' in settings) || settings.cameraShake is bool) &&
+        (!('pixelRatioScale' in settings) || (settings.pixelRatioScale is number && settings.pixelRatioScale >= 0.5 && settings.pixelRatioScale <= 2.0));
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'shards',
+          'unlockedSkins',
+          'selectedSkin',
+          'unlockedLevel',
+          'bestByLevel',
+          'settings',
+          'totalRuns',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'shards',
+          'unlockedSkins',
+          'selectedSkin',
+          'unlockedLevel',
+          'bestByLevel',
+          'completedChallenges',
+          'challengeLastCompletedAt',
+          'bestInfiniteDistance',
+          'settings',
+          'totalRuns',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 64)) &&
+        data.shards is int &&
+        data.shards >= 0 &&
+        data.shards <= 10000000 &&
+        data.unlockedSkins is list &&
+        data.unlockedSkins.size() >= 1 &&
+        data.unlockedSkins.size() <= 12 &&
+        data.unlockedSkins[0] is string &&
+        data.unlockedSkins.hasOnly(['prism', 'sakura', 'solar', 'aurora', 'chronos', 'magnetar', 'zenith', 'omega', 'celestial']) &&
+        data.selectedSkin is string &&
+        data.selectedSkin.size() >= 1 &&
+        data.selectedSkin.size() <= 32 &&
+        data.selectedSkin in ['prism', 'sakura', 'solar', 'aurora', 'chronos', 'magnetar', 'zenith', 'omega', 'celestial'] &&
+        data.unlockedLevel is int &&
+        data.unlockedLevel >= 1 &&
+        data.unlockedLevel <= 12 &&
+        isValidBestByLevel(data.bestByLevel) &&
+        (!('completedChallenges' in data) || (
+          data.completedChallenges is list &&
+          data.completedChallenges.size() <= 20 &&
+          data.completedChallenges.hasOnly([
+            'sprint_gold',
+            'no_shield_cyan',
+            'crimson_storm',
+            'blind_emerald',
+            'omega_extreme',
+            'cobalt_velocity',
+            'lime_labyrinth',
+            'indigo_abyss',
+            'daily_sakura_rush',
+            'daily_aqua_dash',
+            'daily_emerald_sprint',
+            'daily_fuchsia_pulse',
+            'weekly_sunset_gauntlet',
+            'weekly_violet_apex',
+            'weekly_cobalt_nova'
+          ]) &&
+          (data.completedChallenges.size() == 0 || data.completedChallenges[0] is string)
+        )) &&
+        (!('challengeLastCompletedAt' in data) || isValidChallengeTimestamps(data.challengeLastCompletedAt)) &&
+        (!('bestInfiniteDistance' in data) || (
+          data.bestInfiniteDistance is int &&
+          data.bestInfiniteDistance >= 0 &&
+          data.bestInfiniteDistance <= 1000000
+        )) &&
+        isValidSettingsMap(data.settings) &&
+        data.totalRuns is int &&
+        data.totalRuns >= 0 &&
+        data.totalRuns <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /playerSaves/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidPlayerSave(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isVerifiedOwner(userId) &&
+        isValidPlayerSave(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'shards',
+          'unlockedSkins',
+          'selectedSkin',
+          'unlockedLevel',
+          'bestByLevel',
+          'completedChallenges',
+          'challengeLastCompletedAt',
+          'bestInfiniteDistance',
+          'settings',
+          'totalRuns',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+  }
+}
